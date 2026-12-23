@@ -225,12 +225,24 @@ export function DashboardClient({
         .from("applications")
         .upsert(payload, { onConflict: "user_id,job_id" });
 
-      // Retry without opened_at column if migration 002 hasn't added opened_at yet.
-      if (error && status === "opened" && error.code === "42703") {
+      // Retry without opened_at if PostgREST schema cache (PGRST204) or Postgres (42703) lacks opened_at.
+      const missingOpenedAt =
+        Boolean(error) &&
+        status === "opened" &&
+        (error?.code === "PGRST204" ||
+          error?.code === "42703" ||
+          /opened_at/i.test(error?.message ?? ""));
+
+      if (missingOpenedAt) {
         delete payload.opened_at;
         ({ error } = await supabase
           .from("applications")
           .upsert(payload, { onConflict: "user_id,job_id" }));
+        if (!error) {
+          setSchemaNotice(
+            "applications.opened_at is missing in Supabase schema cache. Run supabase/migrations/002_opened_status.sql (including NOTIFY pgrst, 'reload schema';) in Supabase SQL Editor."
+          );
+        }
       }
 
       if (error) {
@@ -255,13 +267,15 @@ export function DashboardClient({
             },
           }));
           setSchemaNotice(
-            "Run supabase/migrations/002_opened_status.sql in Supabase SQL Editor to persist 'opened' status in Postgres (tracked locally for now)."
+            "Run supabase/migrations/002_opened_status.sql in Supabase SQL Editor to persist 'opened' status and opened_at in Postgres (tracked locally for now)."
           );
           await syncApplicationsAndCount();
           return;
         }
 
-        console.error("Failed to update application status:", error.message);
+        const msg = error.message || "Unknown Supabase error";
+        setSchemaNotice(`Could not update application status: ${msg}`);
+        console.error("Failed to update application status:", msg);
         return;
       }
 
@@ -299,6 +313,7 @@ export function DashboardClient({
         .eq("job_id", jobId);
 
       if (error) {
+        setSchemaNotice(`Could not revert application status: ${error.message}`);
         console.error("Failed to revert application:", error.message);
       }
 

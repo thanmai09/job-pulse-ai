@@ -8,6 +8,7 @@ function loadRootPublicEnv(): Record<string, string> {
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     "NEXT_PUBLIC_API_URL",
+    "NEXT_PUBLIC_SITE_URL",
   ]);
   const fallback: Record<string, string> = {};
 
@@ -40,6 +41,8 @@ const nextConfig: NextConfig = {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? fallbackEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
     NEXT_PUBLIC_API_URL:
       process.env.NEXT_PUBLIC_API_URL ?? fallbackEnv.NEXT_PUBLIC_API_URL ?? "http://localhost:8000",
+    NEXT_PUBLIC_SITE_URL:
+      process.env.NEXT_PUBLIC_SITE_URL ?? fallbackEnv.NEXT_PUBLIC_SITE_URL ?? "",
   },
 };
 

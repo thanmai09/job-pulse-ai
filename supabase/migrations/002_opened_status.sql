@@ -21,3 +21,5 @@ end $$;
 alter table public.applications
   add constraint applications_status_check
   check (status in ('saved', 'opened', 'applied', 'interview'));
+
+notify pgrst, 'reload schema';
